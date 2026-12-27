@@ -1,0 +1,17 @@
+Ejemplo/
+test/
+iniciar.bat
+iniciar-docker.sh
+README.md
+Dockerfile
+docker-compose.yml
+Caddyfile
+.env
+.env.*
+.dockerignore
+.git/
+node_modules/
+*.log
+*.crt
+*.key
+*.pem

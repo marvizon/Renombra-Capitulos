@@ -1,0 +1,59 @@
+services:
+  renombra:
+    build: .
+    image: renombra:latest
+    container_name: renombra
+    restart: unless-stopped
+    expose:
+      - "3456"
+    environment:
+      - HOST=0.0.0.0
+      - PORT=3456
+      - MEDIA_DIR=/media
+      - PUBLIC_HTTPS_PORT=${HTTPS_PORT:-3443}
+      - CADDY_CERT_URL=/caddy-root.crt
+      - TZ=Europe/Madrid
+    # Opcional en Linux/NAS si quieres ejecutar con un UID:GID concreto:
+    # user: "1000:1000"
+    volumes:
+      # Carpeta visible desde el botón "Explorar servidor" (/media):
+      # En Linux / NAS puedes montar una carpeta local o un disco de red SMB ya montado en el host:
+      - ${MEDIA_PATH:-./Ejemplo}:/media
+      # Opcional: montar directamente una carpeta compartida de red SMB/CIFS desde Linux:
+      # - smb_descargas:/media/red
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: renombra-caddy
+    restart: unless-stopped
+    depends_on:
+      - renombra
+    ports:
+      # HTTPS principal (usa este puerto para seleccionar carpetas locales de Windows)
+      - "${HTTPS_PORT:-3443}:3443"
+      # HTTP auxiliar (permite descargar caddy-root.crt en http://IP:3456/caddy-root.crt)
+      - "${HTTP_PORT:-3456}:3456"
+    environment:
+      # IP local o hostname de la máquina donde corre Docker (ej. 192.168.0.80 o 192.168.1.50).
+      # Edita .env (o ejecuta ./iniciar-docker.sh en Linux) para ajustarla automáticamente.
+      - SERVER_HOST=${SERVER_HOST:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Volúmenes persistentes para que el certificado raíz (root.crt) no cambie al reiniciar
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:
+
+# Ejemplo de volumen SMB/CIFS directo en Docker (descomenta si quieres montar tu disco de red P: en el servidor Linux):
+# volumes:
+#   caddy_data:
+#   caddy_config:
+#   smb_descargas:
+#     driver: local
+#     driver_opts:
+#       type: cifs
+#       o: "username=TU_USUARIO,password=TU_CLAVE,vers=3.0,uid=1000,gid=1000"
+#       device: "//IP-DEL-NAS-O-PC/descargas"

@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Renombra — Organizador y limpiador de episodios</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    try {
+      const savedTheme = localStorage.getItem('renombra-theme');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.dataset.theme = savedTheme === 'dark' || savedTheme === 'light'
+        ? savedTheme
+        : (prefersDark ? 'dark' : 'light');
+    } catch {
+      document.documentElement.dataset.theme = 'light';
+    }
+    try {
+      const supported = ['es', 'en', 'fr', 'pt', 'de'];
+      const savedLang = (localStorage.getItem('renombra-lang') || '').toLowerCase().split(/[-_]/)[0];
+      const browserLang = ((navigator.languages && navigator.languages[0]) || navigator.language || 'es')
+        .toLowerCase().split(/[-_]/)[0];
+      document.documentElement.lang = supported.includes(savedLang)
+        ? savedLang
+        : (supported.includes(browserLang) ? browserLang : 'es');
+    } catch {
+      document.documentElement.lang = 'es';
+    }
+  </script>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <h1>Renombra</h1>
+        <p class="subtitle" data-i18n="subtitle">Normaliza los capítulos, los agrupa en carpetas por serie y temporada y propone borrar los archivos sin numeración.</p>
+      </div>
+      <div class="header-actions">
+        <label for="lang-select" class="sr-only" data-i18n="langAria">Idioma de la interfaz</label>
+        <select id="lang-select" class="lang-select" aria-label="Idioma de la interfaz" data-i18n-aria-label="langAria">
+          <option value="es">Español</option>
+          <option value="en">English</option>
+          <option value="fr">Français</option>
+          <option value="pt">Português</option>
+          <option value="de">Deutsch</option>
+        </select>
+        <button id="btn-theme-toggle" class="btn btn-secondary btn-theme-toggle" type="button" aria-label="Cambiar a modo oscuro" title="Cambiar a modo oscuro" aria-pressed="false">
+          <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+        </button>
+        <button id="btn-example" class="btn btn-secondary" type="button" hidden data-i18n="openExample">
+          Abrir Ejemplo
+        </button>
+        <button id="btn-pick-native" class="btn btn-primary" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span data-i18n="pickFolder">Seleccionar carpeta del PC</span>
+        </button>
+      </div>
+    </header>
+
+    <section class="folder-panel" aria-label="Carpeta seleccionada">
+      <form id="path-form" class="path-bar">
+        <label for="folder-input" class="sr-only" data-i18n="folderLabel">Ruta de la carpeta</label>
+        <input
+          id="folder-input"
+          class="path-input"
+          type="text"
+          placeholder="Selecciona o pega la ruta de una carpeta (ej. D:\proyectos\Renombra\Ejemplo)"
+          data-i18n-placeholder="folderPlaceholderDefault"
+          autocomplete="off"
+          spellcheck="false"
+        >
+        <button id="btn-browse" class="btn btn-ghost" type="button" title="Explorar carpetas dentro del servidor o contenedor" data-i18n="browseServer" data-i18n-title="browseServerTitle">
+          Explorar servidor
+        </button>
+        <button id="btn-reload" class="btn btn-ghost" type="submit" title="Escanear carpeta" data-i18n="scan" data-i18n-title="scanTitle">
+          Escanear
+        </button>
+      </form>
+
+      <div class="options-bar" aria-label="Opciones de formato y organización" data-i18n-aria-label="optionsAria">
+        <div class="option-group">
+          <label for="opt-format" data-i18n="optFormat">Formato</label>
+          <select id="opt-format">
+            <option value="X" selected data-i18n="optFormatUpperX">1X09 (X mayúscula)</option>
+            <option value="x" data-i18n="optFormatLowerX">1x09 (x minúscula)</option>
+            <option value="SE" data-i18n="optFormatSE">S01E09</option>
+          </select>
+        </div>
+
+        <div class="option-group">
+          <label for="opt-ep-digits" data-i18n="optEpisode">Episodio</label>
+          <select id="opt-ep-digits">
+            <option value="2" selected data-i18n="optEp2">2 dígitos (09)</option>
+            <option value="3" data-i18n="optEp3">3 dígitos (009)</option>
+            <option value="1" data-i18n="optEp1">Sin ceros (9)</option>
+          </select>
+        </div>
+
+        <div class="option-group">
+          <label for="opt-season-digits" data-i18n="optSeason">Temporada</label>
+          <select id="opt-season-digits">
+            <option value="1" selected data-i18n="optSeason1">Sin ceros (1)</option>
+            <option value="2" data-i18n="optSeason2">2 dígitos (01)</option>
+          </select>
+        </div>
+
+        <div class="options-toggles">
+          <label class="checkbox-inline" for="opt-organize" title="Agrupa cada serie en <Serie>/Temporada <N>/" data-i18n-title="optOrganizeTitle">
+            <input id="opt-organize" type="checkbox" checked>
+            <span data-i18n="optOrganize">Agrupar en carpetas (Serie / Temporada)</span>
+          </label>
+
+          <label class="checkbox-inline" for="opt-recursive">
+            <input id="opt-recursive" type="checkbox">
+            <span data-i18n="optRecursive">Incluir subcarpetas</span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <div id="feedback-banner" class="feedback-banner" role="status" aria-live="polite" hidden>
+      <div id="feedback-message" class="feedback-content"></div>
+      <button id="feedback-close" class="btn-icon" type="button" aria-label="Cerrar aviso" data-i18n-aria-label="closeNotice">&times;</button>
+    </div>
+
+    <main class="workbench">
+      <div class="workbench-header">
+        <div class="summary-bar">
+          <div class="summary-heading">
+            <span id="summary-text" class="summary-main" data-i18n="summaryInitial">Selecciona una carpeta para ver la vista previa.</span>
+            <span id="mode-badge" class="mode-badge" hidden></span>
+          </div>
+          <span id="summary-detail" class="summary-detail"></span>
+        </div>
+
+        <div class="action-buttons">
+          <button id="btn-undo" class="btn btn-secondary" type="button" disabled data-i18n="undo">
+            Deshacer último cambio
+          </button>
+          <button id="btn-rename" class="btn btn-commit" type="button" disabled data-i18n="renameAndOrganize">
+            Renombrar y organizar
+          </button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="diff-table" aria-label="Vista previa de renombrado y organización" data-i18n-aria-label="tableAria">
+          <thead>
+            <tr>
+              <th class="col-check">
+                <input id="check-all" type="checkbox" aria-label="Seleccionar todos los capítulos listos" data-i18n-aria-label="selectAllReadyAria">
+              </th>
+              <th class="col-orig" data-i18n="colOriginal">Archivo original</th>
+              <th class="col-new" data-i18n="colDest">Destino normalizado</th>
+              <th class="col-status" data-i18n="colStatus">Estado</th>
+            </tr>
+          </thead>
+          <tbody id="file-rows">
+            <tr class="empty-row">
+              <td colspan="4">
+                <div class="empty-state">
+                  <p data-i18n="emptyTitle">Todavía no hay ninguna carpeta cargada.</p>
+                  <p class="empty-hint" data-i18n-html="emptyHintHtml">Pulsa <strong>Seleccionar carpeta del PC</strong> para elegir una carpeta del equipo o abre la carpeta <strong>Ejemplo</strong>.</p>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+
+    <!-- Sección de archivos sin numeración propuestos para borrar -->
+    <section id="delete-panel" class="workbench delete-panel" aria-label="Archivos sin numeración propuestos para borrar" data-i18n-aria-label="deletePanelAria" hidden>
+      <div class="workbench-header delete-header">
+        <div class="summary-bar">
+          <span id="delete-summary-text" class="summary-main delete-title" data-i18n="deletePanelTitle">Archivos sin numeración propuestos para borrar</span>
+          <span id="delete-summary-detail" class="summary-detail"></span>
+        </div>
+
+        <div class="action-buttons">
+          <button id="btn-delete-selected" class="btn btn-danger" type="button" disabled data-i18n="deleteBtn">
+            Borrar archivos
+          </button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="diff-table delete-table" aria-label="Archivos sin numeración" data-i18n-aria-label="deleteTableAria">
+          <thead>
+            <tr>
+              <th class="col-check">
+                <input id="check-all-delete" type="checkbox" aria-label="Seleccionar todos los archivos sin numeración" data-i18n-aria-label="selectAllDeleteAria">
+              </th>
+              <th class="col-orig" data-i18n="colFile">Archivo</th>
+              <th class="col-new" data-i18n="colReason">Motivo</th>
+              <th class="col-status" data-i18n="colAction">Acción</th>
+            </tr>
+          </thead>
+          <tbody id="delete-rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Modal explorador de carpetas integrado -->
+  <div id="browse-modal" class="modal-backdrop" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="browse-title">
+      <div class="modal-header">
+        <h2 id="browse-title" data-i18n="browseTitle">Explorar carpetas</h2>
+        <button id="browse-close" class="btn-icon" type="button" aria-label="Cerrar" data-i18n-aria-label="close">&times;</button>
+      </div>
+      <div class="modal-toolbar">
+        <button id="browse-up" class="btn btn-ghost" type="button" data-i18n="browseUp">Subir nivel</button>
+        <div id="browse-current-path" class="browse-path" data-i18n="browseDevice">Equipo</div>
+      </div>
+      <div id="browse-list" class="browse-list" role="listbox" aria-label="Carpetas disponibles" data-i18n-aria-label="browseListAria"></div>
+      <div class="modal-footer">
+        <button id="browse-cancel" class="btn btn-ghost" type="button" data-i18n="cancel">Cancelar</button>
+        <button id="browse-select" class="btn btn-primary" type="button" data-i18n="browseUseFolder">Usar esta carpeta</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de confirmación de borrado permanente -->
+  <div id="delete-modal" class="modal-backdrop" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+      <div class="modal-header">
+        <h2 id="delete-modal-title" data-i18n="deleteModalTitle">Confirmar borrado</h2>
+        <button id="delete-modal-close" class="btn-icon" type="button" aria-label="Cerrar" data-i18n-aria-label="close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="delete-modal-desc" class="delete-modal-desc"></p>
+        <ul id="delete-modal-list" class="delete-modal-list"></ul>
+        <p class="delete-modal-note" data-i18n="deleteModalNote">Esta acción elimina los archivos de forma permanente y no se puede deshacer con «Deshacer último cambio».</p>
+      </div>
+      <div class="modal-footer">
+        <button id="delete-modal-cancel" class="btn btn-ghost" type="button" data-i18n="cancel">Cancelar</button>
+        <button id="delete-modal-confirm" class="btn btn-danger" type="button" data-i18n="deleteModalConfirm">Eliminar definitivamente</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/renamer.js"></script>
+  <script src="/i18n.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

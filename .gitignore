@@ -1,0 +1,33 @@
+# Entorno local y secretos
+.env
+.env.*
+!.env.example
+
+# Archivos de vídeo y ejemplos locales
+Ejemplo/
+*.avi
+*.mkv
+*.mp4
+*.mov
+*.wmv
+*.flv
+*.webm
+*.m4v
+*.iso
+
+# Certificados locales
+*.crt
+*.key
+*.pem
+
+# Dependencias y logs
+node_modules/
+*.log
+npm-debug.log*
+
+# Sistema operativo / editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

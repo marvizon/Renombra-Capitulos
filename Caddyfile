@@ -1,0 +1,36 @@
+{
+	# No redirigir HTTP a HTTPS automáticamente para que /caddy-root.crt
+	# se pueda descargar desde http://IP:3456 antes de confiar en la CA.
+	auto_https disable_redirects
+	https_port 3443
+	local_certs
+	default_sni {$SERVER_HOST:localhost}
+}
+
+(renombra_common) {
+	# Solo expone el certificado PÚBLICO de la CA local (nunca la clave privada).
+	handle /caddy-root.crt {
+		root * /data/caddy/pki/authorities/local
+		rewrite * /root.crt
+		header Content-Type application/x-x509-ca-cert
+		header Content-Disposition "attachment; filename=\"caddy-root.crt\""
+		header Cache-Control "no-store"
+		file_server
+	}
+
+	handle {
+		reverse_proxy renombra:3456
+	}
+}
+
+# Acceso HTTP (permite descargar caddy-root.crt y usar "Explorar servidor" como fallback)
+http://:3456 {
+	import renombra_common
+}
+
+# Acceso HTTPS por localhost y por la IP/hostname configurado en SERVER_HOST.
+# Al acceder por IP literal no hay SNI, por eso default_sni apunta a SERVER_HOST.
+https://localhost:3443, https://{$SERVER_HOST:localhost}:3443 {
+	tls internal
+	import renombra_common
+}
