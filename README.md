@@ -1,8 +1,14 @@
 # Renombra Capítulos
 
+[![Última versión](https://img.shields.io/github/v/release/marvizon/Renombra-Capitulos?label=versi%C3%B3n)](https://github.com/marvizon/Renombra-Capitulos/releases/latest)
+[![Descargas totales](https://img.shields.io/github/downloads/marvizon/Renombra-Capitulos/total?label=descargas)](https://github.com/marvizon/Renombra-Capitulos/releases/latest)
+[![Licencia MIT](https://img.shields.io/github/license/marvizon/Renombra-Capitulos?label=licencia)](./LICENSE.txt)
+
 Aplicación web **sin dependencias externas** (solo Node.js) para limpiar, normalizar y organizar capítulos de series en carpetas por **Serie / Temporada**, manteniendo siempre la extensión original y proponiendo borrar los archivos sin numeración de episodio.
 
 Funciona tanto en **local en Windows** como desplegada en **Docker en un servidor Linux con HTTPS (Caddy)** para poder seleccionar cualquier carpeta de tu PC con Windows o discos de red (SMB/NAS) directamente desde el navegador.
+
+> **Descarga directa:** obtén el paquete listo para usar en [**Releases (última versión)**](https://github.com/marvizon/Renombra-Capitulos/releases/latest).
 
 ![Captura de la aplicación Renombra](./Captura%20aplicaci%C3%B3n.png)
 
